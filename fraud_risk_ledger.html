@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Transaction Risk Ledger</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --paper:#EEF3EA;
+  --paper-bar:#E1ECDC;
+  --paper-dark:#DCE8D6;
+  --ink:#1E2A20;
+  --ink-soft:#55654F;
+  --ink-faint:#8A9683;
+  --rule:#B7C9B0;
+  --rule-dark:#93A88C;
+  --red:#A23A2C;
+  --green:#2E6B45;
+  --amber:#A97A1C;
+  --white:#F8FAF6;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--paper) 0px,
+    var(--paper) 27px,
+    var(--paper-bar) 27px,
+    var(--paper-bar) 54px
+  );
+  color:var(--ink);
+  font-family:'IBM Plex Serif', serif;
+  min-height:100vh;
+  padding:36px 20px 60px;
+}
+
+.wrap{max-width:1080px;margin:0 auto;}
+
+/* ---- Masthead ---- */
+.masthead{
+  border-bottom:3px double var(--ink);
+  padding-bottom:14px;
+  margin-bottom:26px;
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  flex-wrap:wrap;
+  gap:10px;
+}
+.masthead h1{
+  font-family:'Special Elite', monospace;
+  font-size:28px;
+  letter-spacing:1px;
+  margin:0 0 4px;
+  font-weight:400;
+}
+.masthead .sub{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:11.5px;
+  color:var(--ink-soft);
+  letter-spacing:.04em;
+}
+.masthead .ledger-no{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:11px;
+  color:var(--ink-faint);
+  text-align:right;
+  line-height:1.6;
+}
+
+/* ---- Layout ---- */
+.grid{
+  display:grid;
+  grid-template-columns: 1fr 1fr;
+  gap:28px;
+}
+@media (max-width: 860px){
+  .grid{grid-template-columns:1fr;}
+}
+
+.panel{
+  background:var(--white);
+  border:1px solid var(--rule-dark);
+  position:relative;
+}
+.panel::before{
+  content:"";
+  position:absolute;
+  inset:6px;
+  border:1px solid var(--rule);
+  pointer-events:none;
+}
+.panel-head{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:11px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--ink-soft);
+  padding:14px 22px 10px;
+  border-bottom:1px solid var(--rule);
+  display:flex;
+  justify-content:space-between;
+}
+
+/* ---- Form ---- */
+.entry-form{padding:18px 22px 22px;}
+.field{
+  display:grid;
+  grid-template-columns: 26px 1fr;
+  gap:10px;
+  align-items:start;
+  padding:11px 0;
+  border-bottom:1px dashed var(--rule);
+}
+.field:last-of-type{border-bottom:none;}
+.field .num{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:11px;
+  color:var(--ink-faint);
+  padding-top:9px;
+}
+.field label{
+  display:block;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:10.5px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--ink-soft);
+  margin-bottom:5px;
+}
+.field .hint{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:10px;
+  color:var(--ink-faint);
+  margin-left:6px;
+  text-transform:none;
+  letter-spacing:0;
+}
+input[type=number], select{
+  width:100%;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:14px;
+  color:var(--ink);
+  background:transparent;
+  border:none;
+  border-bottom:1px solid var(--ink-faint);
+  padding:5px 2px;
+  outline:none;
+}
+input[type=number]:focus, select:focus{border-bottom:1px solid var(--ink);}
+select{appearance:none; background-image:none; cursor:pointer;}
+
+.toggle-row{display:flex; gap:14px;}
+.toggle{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:12px;
+  border:1px solid var(--ink-faint);
+  padding:6px 14px;
+  cursor:pointer;
+  user-select:none;
+  color:var(--ink-soft);
+  transition:.15s;
+}
+.toggle.active{
+  background:var(--ink);
+  color:var(--white);
+  border-color:var(--ink);
+}
+
+.slider-row{display:flex; align-items:center; gap:12px;}
+input[type=range]{
+  flex:1;
+  accent-color: var(--ink);
+}
+.slider-val{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:13px;
+  width:34px;
+  text-align:right;
+}
+
+.run-btn{
+  margin-top:18px;
+  width:100%;
+  background:var(--ink);
+  color:var(--white);
+  border:none;
+  font-family:'IBM Plex Mono', monospace;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  font-size:12.5px;
+  padding:14px 0;
+  cursor:pointer;
+  transition:.15s;
+}
+.run-btn:hover{background:#33472F;}
+.run-btn:active{transform:translateY(1px);}
+
+/* ---- Report panel ---- */
+.report-body{padding:20px 24px 24px; min-height:420px; position:relative;}
+
+.placeholder{
+  height:380px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  color:var(--ink-faint);
+  font-family:'IBM Plex Mono', monospace;
+  font-size:12px;
+  text-align:center;
+  gap:8px;
+}
+.placeholder .glyph{font-size:26px; font-family:'Special Elite'; color:var(--rule-dark);}
+
+.verdict-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:16px;
+  gap:16px;
+}
+.prob-big{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:44px;
+  font-weight:600;
+  line-height:1;
+}
+.prob-label{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:10px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--ink-soft);
+  margin-top:4px;
+}
+
+.stamp{
+  font-family:'Special Elite', monospace;
+  font-size:15px;
+  letter-spacing:.06em;
+  padding:9px 16px;
+  border:3px solid;
+  border-radius:3px;
+  transform:rotate(-6deg) scale(1);
+  display:inline-block;
+  opacity:0;
+  text-transform:uppercase;
+  animation: stampDown .38s cubic-bezier(.2,1.4,.4,1) forwards;
+  animation-delay:.15s;
+  box-shadow: 0 0 0 1px currentColor inset;
+  filter: saturate(1);
+}
+@keyframes stampDown{
+  0%{opacity:0; transform:rotate(-6deg) scale(2.2);}
+  60%{opacity:1;}
+  100%{opacity:.92; transform:rotate(-6deg) scale(1);}
+}
+.stamp.approve{color:var(--green); border-color:var(--green);}
+.stamp.review{color:var(--amber); border-color:var(--amber);}
+.stamp.decline{color:var(--red); border-color:var(--red);}
+
+.ledger-items{
+  border-top:1px solid var(--ink);
+  margin-top:6px;
+}
+.li{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  padding:8px 0;
+  border-bottom:1px dashed var(--rule);
+  font-family:'IBM Plex Mono', monospace;
+  font-size:12px;
+}
+.li .desc{color:var(--ink-soft); flex:1;}
+.li .desc .tag{color:var(--ink-faint); font-size:10px;}
+.li .pts{white-space:nowrap; font-weight:500;}
+.li .pts.pos{color:var(--red);}
+.li .pts.neg{color:var(--green);}
+
+.total-row{
+  display:flex;
+  justify-content:space-between;
+  padding-top:10px;
+  margin-top:4px;
+  border-top:2px solid var(--ink);
+  font-family:'IBM Plex Mono', monospace;
+  font-size:13px;
+  font-weight:600;
+}
+
+.report-note{
+  margin-top:16px;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:10.5px;
+  color:var(--ink-faint);
+  line-height:1.6;
+}
+
+/* ---- Footer audit strip ---- */
+.audit-strip{
+  margin-top:30px;
+  border-top:1px solid var(--rule-dark);
+  padding-top:14px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:26px;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:10.5px;
+  color:var(--ink-soft);
+}
+.audit-strip b{color:var(--ink); font-weight:600;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div>
+      <h1>Transaction Risk Ledger</h1>
+      <div class="sub">LIVE FRAUD SCORING &middot; LOGISTIC MODEL &middot; TRAINED ON 10,000 AUDITED TRANSACTIONS</div>
+    </div>
+    <div class="ledger-no">
+      ENTRY LOG&nbsp;NO. <span id="entryNo">0001</span><br>
+      MODEL&nbsp;REF: LR&#8209;12F&#8209;2026
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT: ENTRY FORM -->
+    <div class="panel">
+      <div class="panel-head"><span>New Ledger Entry</span><span id="clock"></span></div>
+      <div class="entry-form">
+
+        <div class="field">
+          <div class="num">01</div>
+          <div>
+            <label>Transaction Amount <span class="hint">USD</span></label>
+            <input type="number" id="amount" value="175" min="0" step="0.01">
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="num">02</div>
+          <div>
+            <label>Hour of Day <span class="hint">0&ndash;23, local</span></label>
+            <div class="slider-row">
+              <input type="range" id="hour" min="0" max="23" value="14">
+              <div class="slider-val" id="hourVal">14</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="num">03</div>
+          <div>
+            <label>Merchant Category</label>
+            <select id="category">
+              <option value="Grocery">Grocery</option>
+              <option value="Food">Food</option>
+              <option value="Travel">Travel</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Clothing">Clothing</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="num">04</div>
+          <div>
+            <label>Foreign Transaction</label>
+            <div class="toggle-row">
+              <div class="toggle active" data-group="foreign" data-val="0">No</div>
+              <div class="toggle" data-group="foreign" data-val="1">Yes</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="num">05</div>
+          <div>
+            <label>Location Mismatch <span class="hint">billing vs. transaction</span></label>
+            <div class="toggle-row">
+              <div class="toggle active" data-group="mismatch" data-val="0">No</div>
+              <div class="toggle" data-group="mismatch" data-val="1">Yes</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="num">06</div>
+          <div>
+            <label>Device Trust Score <span class="hint">0 low &ndash; 100 high</span></label>
+            <div class="slider-row">
+              <input type="range" id="trust" min="0" max="100" value="65">
+              <div class="slider-val" id="trustVal">65</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="num">07</div>
+          <div>
+            <label>Velocity, Last 24h <span class="hint">no. of transactions</span></label>
+            <input type="number" id="velocity" value="2" min="0" step="1">
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="num">08</div>
+          <div>
+            <label>Cardholder Age</label>
+            <input type="number" id="age" value="42" min="18" step="1">
+          </div>
+        </div>
+
+        <button class="run-btn" id="runBtn">Run Audit &rarr;</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: REPORT -->
+    <div class="panel">
+      <div class="panel-head"><span>Audit Report</span><span id="reportStamp">&mdash;</span></div>
+      <div class="report-body" id="reportBody">
+        <div class="placeholder">
+          <div class="glyph">&#128209;</div>
+          <div>NO ENTRY SUBMITTED YET<br>Fill the ledger and run an audit to see the risk breakdown.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="audit-strip">
+    <div>DATASET AUDITED: <b>10,000</b> transactions</div>
+    <div>CONFIRMED FRAUD: <b>151</b> (<b>1.51%</b>)</div>
+    <div>MODEL AUC&#8209;ROC: <b>0.989</b></div>
+    <div>MODEL AUC&#8209;PR: <b>0.641</b></div>
+    <div>TEST RECALL @ 0.5: <b>89.5%</b></div>
+  </div>
+
+</div>
+
+<script>
+/* ---------- logistic regression, ported from the trained sklearn model ---------- */
+const FEATURES = ['amount','transaction_hour','foreign_transaction','location_mismatch',
+                   'device_trust_score','velocity_last_24h','cardholder_age',
+                   'cat_Clothing','cat_Electronics','cat_Food','cat_Grocery','cat_Travel'];
+
+const MEAN = [176.63820133333357, 11.595733333333333, 0.098, 0.0832, 61.96346666666667,
+              2.0036, 43.412933333333335, 0.20386666666666667, 0.19413333333333332,
+              0.21013333333333334, 0.19346666666666668, 0.1984];
+
+const SCALE = [175.3154279434399, 6.917381618952579, 0.2973146481423368, 0.2761842863017295,
+               21.472711332810725, 1.4361477547011272, 14.96308410930787, 0.40287100775420964,
+               0.3955320242688671, 0.40740313640860687, 0.39501558900319333, 0.3987949849233066];
+
+const COEF = [1.2007125406649828, -3.539324705811571, 2.2037035569524233, 2.1935048806883777,
+              -3.6642295407271095, 2.441152033460872, -0.9874295600676782, -0.2924447904845415,
+              0.26022296191673, 0.23795953097687234, 0.15171822451391495, -0.3560363491975177];
+
+const INTERCEPT = -11.233611591983289;
+
+const LABELS = {
+  amount: 'Transaction amount',
+  transaction_hour: 'Hour of day',
+  foreign_transaction: 'Foreign transaction',
+  location_mismatch: 'Location mismatch',
+  device_trust_score: 'Device trust score',
+  velocity_last_24h: 'Velocity, last 24h',
+  cardholder_age: 'Cardholder age',
+  cat_Clothing: 'Merchant: Clothing',
+  cat_Electronics: 'Merchant: Electronics',
+  cat_Food: 'Merchant: Food',
+  cat_Grocery: 'Merchant: Grocery',
+  cat_Travel: 'Merchant: Travel'
+};
+
+function sigmoid(z){ return 1/(1+Math.exp(-z)); }
+
+function buildFeatureVector(raw){
+  const cats = ['Clothing','Electronics','Food','Grocery','Travel'];
+  const vec = {
+    amount: raw.amount,
+    transaction_hour: raw.hour,
+    foreign_transaction: raw.foreign,
+    location_mismatch: raw.mismatch,
+    device_trust_score: raw.trust,
+    velocity_last_24h: raw.velocity,
+    cardholder_age: raw.age
+  };
+  cats.forEach(c => vec['cat_'+c] = (raw.category === c) ? 1 : 0);
+  return vec;
+}
+
+function scoreTransaction(raw){
+  const vec = buildFeatureVector(raw);
+  let z = INTERCEPT;
+  const contributions = [];
+  FEATURES.forEach((f, i) => {
+    const scaled = (vec[f] - MEAN[i]) / SCALE[i];
+    const contrib = scaled * COEF[i];
+    z += contrib;
+    contributions.push({ feature: f, contrib });
+  });
+  const prob = sigmoid(z);
+  return { prob, contributions };
+}
+
+/* ---------- UI wiring ---------- */
+const hourSlider = document.getElementById('hour');
+const hourVal = document.getElementById('hourVal');
+hourSlider.addEventListener('input', () => hourVal.textContent = hourSlider.value);
+
+const trustSlider = document.getElementById('trust');
+const trustVal = document.getElementById('trustVal');
+trustSlider.addEventListener('input', () => trustVal.textContent = trustSlider.value);
+
+document.querySelectorAll('.toggle').forEach(t => {
+  t.addEventListener('click', () => {
+    const group = t.dataset.group;
+    document.querySelectorAll(`.toggle[data-group="${group}"]`).forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+  });
+});
+
+function getToggleVal(group){
+  return parseInt(document.querySelector(`.toggle.active[data-group="${group}"]`).dataset.val, 10);
+}
+
+let entryCount = 0;
+
+function timeStamp(){
+  const d = new Date();
+  return d.toLocaleString('en-US', { hour12:false });
+}
+document.getElementById('clock').textContent = timeStamp();
+setInterval(() => document.getElementById('clock').textContent = timeStamp(), 1000);
+
+document.getElementById('runBtn').addEventListener('click', () => {
+  const raw = {
+    amount: parseFloat(document.getElementById('amount').value) || 0,
+    hour: parseInt(hourSlider.value, 10),
+    category: document.getElementById('category').value,
+    foreign: getToggleVal('foreign'),
+    mismatch: getToggleVal('mismatch'),
+    trust: parseInt(trustSlider.value, 10),
+    velocity: parseFloat(document.getElementById('velocity').value) || 0,
+    age: parseFloat(document.getElementById('age').value) || 0
+  };
+
+  const { prob, contributions } = scoreTransaction(raw);
+  entryCount++;
+  document.getElementById('entryNo').textContent = String(entryCount).padStart(4,'0');
+
+  let verdictClass, verdictText;
+  if (prob < 0.05){ verdictClass='approve'; verdictText='Approved'; }
+  else if (prob < 0.5){ verdictClass='review'; verdictText='Flag for Review'; }
+  else { verdictClass='decline'; verdictText='Decline'; }
+
+  document.getElementById('reportStamp').textContent = timeStamp();
+
+  const sorted = contributions.slice().sort((a,b) => Math.abs(b.contrib) - Math.abs(a.contrib)).slice(0,7);
+  const itemsHtml = sorted.map(c => {
+    const pts = c.contrib * 10; // scaled to "risk points" for readability
+    const sign = pts >= 0 ? '+' : '';
+    const cls = pts >= 0 ? 'pos' : 'neg';
+    return `<div class="li">
+      <div class="desc">${LABELS[c.feature]}</div>
+      <div class="pts ${cls}">${sign}${pts.toFixed(1)} pts</div>
+    </div>`;
+  }).join('');
+
+  const totalPts = contributions.reduce((s,c)=>s+c.contrib,0)*10;
+
+  document.getElementById('reportBody').innerHTML = `
+    <div class="verdict-row">
+      <div>
+        <div class="prob-big">${(prob*100).toFixed(1)}<span style="font-size:20px;">%</span></div>
+        <div class="prob-label">Estimated fraud probability</div>
+      </div>
+      <div class="stamp ${verdictClass}">${verdictText}</div>
+    </div>
+    <div class="ledger-items">${itemsHtml}</div>
+    <div class="total-row"><span>Net risk score</span><span>${totalPts>=0?'+':''}${totalPts.toFixed(1)} pts</span></div>
+    <div class="report-note">
+      Score derived from a logistic regression trained on the uploaded 10,000&#8209;transaction dataset
+      (class&#8209;balanced, 75/25 train/test split). Positive point values push toward fraud; negative
+      values push toward legitimate. Thresholds: &lt;5% approve &middot; 5&ndash;50% review &middot; &gt;50% decline.
+    </div>
+  `;
+});
+</script>
+</body>
+</html>
